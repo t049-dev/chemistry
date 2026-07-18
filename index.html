@@ -1,0 +1,1385 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>온도와 기체 입자의 운동 시뮬레이션</title>
+    <!-- Tailwind CSS 탑재 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide 아이콘 라이브러리 -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap');
+        body {
+            font-family: 'Noto Sans KR', 'Inter', sans-serif;
+            background-color: #f1f5f9;
+        }
+        /* 스크롤바 커스텀 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col text-slate-800">
+
+    <!-- 탑 네비게이션 바 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-50 shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="bg-blue-600 text-white p-2 rounded-xl flex items-center justify-center shadow-md shadow-blue-200">
+                    <i data-lucide="atom" class="w-6 h-6 animate-spin-slow"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg font-bold text-slate-900 leading-tight">기체 입자 운동 탐구실</h1>
+                    <p class="text-xs text-slate-500 font-medium">[9과03-01] 온도와 입자의 운동 관계</p>
+                </div>
+            </div>
+            <!-- 내비게이션 탭 -->
+            <nav class="hidden md:flex space-x-1 bg-slate-100 p-1 rounded-xl">
+                <button onclick="switchTab('motivation')" id="tab-btn-motivation" class="tab-btn px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-200 bg-white text-slate-900 shadow-sm">
+                    1. 동기유발 (고무줄)
+                </button>
+                <button onclick="switchTab('simulation')" id="tab-btn-simulation" class="tab-btn px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900">
+                    2. 가상 실험실
+                </button>
+                <button onclick="switchTab('journal')" id="tab-btn-journal" class="tab-btn px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900">
+                    3. 탐구 활동지
+                </button>
+                <button onclick="switchTab('ai-chat')" id="tab-btn-ai-chat" class="tab-btn px-4 py-2 text-sm font-semibold rounded-lg transition-all duration-200 text-slate-600 hover:text-slate-900 flex items-center space-x-1">
+                    <span>4. AI 피드백 챗봇</span>
+                    <span class="inline-flex items-center px-1.5 py-0.5 rounded-full text-2xs font-medium bg-red-100 text-red-800">AI</span>
+                </button>
+            </nav>
+            <div class="flex items-center text-xs text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg border border-slate-200">
+                <span class="font-semibold text-blue-600 mr-1">수업 설계:</span> 김동수 선생님 반
+            </div>
+        </div>
+    </header>
+
+    <!-- 모바일 하단 탭 내비게이션 (모바일 환경 대응) -->
+    <div class="md:hidden fixed bottom-0 left-0 right-0 bg-white border-t border-slate-200 z-50 grid grid-cols-4 px-2 py-2 shadow-lg">
+        <button onclick="switchTab('motivation')" id="m-tab-btn-motivation" class="m-tab-btn flex flex-col items-center justify-center text-blue-600 py-1">
+            <i data-lucide="sparkles" class="w-5 h-5"></i>
+            <span class="text-3xs font-bold mt-1">동기유발</span>
+        </button>
+        <button onclick="switchTab('simulation')" id="m-tab-btn-simulation" class="m-tab-btn flex flex-col items-center justify-center text-slate-400 py-1">
+            <i data-lucide="flame" class="w-5 h-5"></i>
+            <span class="text-3xs font-bold mt-1">실험실</span>
+        </button>
+        <button onclick="switchTab('journal')" id="m-tab-btn-journal" class="m-tab-btn flex flex-col items-center justify-center text-slate-400 py-1">
+            <i data-lucide="clipboard-list" class="w-5 h-5"></i>
+            <span class="text-3xs font-bold mt-1">활동지</span>
+        </button>
+        <button onclick="switchTab('ai-chat')" id="m-tab-btn-ai-chat" class="m-tab-btn flex flex-col items-center justify-center text-slate-400 py-1">
+            <i data-lucide="message-square" class="w-5 h-5"></i>
+            <span class="text-3xs font-bold mt-1">AI 피드백</span>
+        </button>
+    </div>
+
+    <!-- 메인 컨텐츠 영역 -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 pb-24 md:pb-8">
+
+        <section id="tab-motivation" class="tab-content block space-y-6">
+            <div class="bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-100 rounded-2xl p-6 shadow-sm">
+                <span class="bg-blue-100 text-blue-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">단계 1. 생각 열기 (5분)</span>
+                <h2 class="text-2xl font-bold text-slate-900 mt-3">신축성 고무줄 열량 변화 관찰하기</h2>
+                <p class="text-slate-600 mt-2 text-sm leading-relaxed">
+                    실생활 속 과학 탐구: 고무줄을 양쪽으로 매우 빠르게 늘였다 줄였다 반복하면 고무줄의 온도가 어떻게 변할까요? 
+                    직접 아래 가상 고무줄을 잡고 빠르게 드래그하여 늘렸다 줄여보세요!
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- 고무줄 늘이기 캔버스 카드 -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm lg:col-span-2 flex flex-col justify-between">
+                    <h3 class="text-md font-bold text-slate-900 mb-2 flex items-center">
+                        <i data-lucide="pointer" class="w-5 h-5 mr-1.5 text-blue-600"></i> 마우스나 터치로 고무줄을 당겨보세요!
+                    </h3>
+                    <div class="relative bg-slate-50 border border-dashed border-slate-200 rounded-xl h-64 flex items-center justify-center overflow-hidden cursor-ew-resize select-none" id="rubber-container">
+                        <!-- 온도 이펙트 배경 광 -->
+                        <div id="rubber-heat-glow" class="absolute inset-0 bg-red-500 opacity-0 transition-opacity duration-300 pointer-events-none"></div>
+                        
+                        <!-- 고무줄 그래픽 (SVG: SVG 본체는 클릭 이벤트를 관통하되, 핸들은 정상 동작 및 컨테이너 기반 스냅 추가) -->
+                        <svg class="absolute inset-0 w-full h-full" id="rubber-svg" style="pointer-events: none;">
+                            <line id="rubber-line" x1="10%" y1="50%" x2="90%" y2="50%" stroke="#475569" stroke-width="12" stroke-linecap="round" style="pointer-events: none;"/>
+                            <circle id="rubber-handle" cx="50%" cy="50%" r="16" fill="#2563eb" stroke="#ffffff" stroke-width="3" style="pointer-events: auto; cursor: grab;" />
+                        </svg>
+                        
+                        <div class="absolute bottom-4 left-4 right-4 flex justify-between text-xs font-semibold text-slate-500 pointer-events-none">
+                            <span>왼쪽 고정</span>
+                            <span class="text-blue-600 animate-pulse" id="rubber-action-tip">파란색 핸들을 잡고 드래그하세요!</span>
+                            <span>오른쪽</span>
+                        </div>
+                    </div>
+                    <div class="mt-4 flex items-center justify-between text-xs bg-slate-50 p-3 rounded-lg border border-slate-100">
+                        <span class="text-slate-500">당긴 횟수: <span id="stretch-count" class="font-bold text-slate-900">0</span>회</span>
+                        <span class="text-slate-500">마찰 열에너지 발생: <span id="heat-energy-val" class="font-bold text-orange-600">0</span>%</span>
+                        <button onclick="resetRubber()" class="text-blue-600 hover:text-blue-800 font-bold flex items-center">
+                            <i data-lucide="rotate-ccw" class="w-3 h-3 mr-1"></i>다시 하기
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 고무줄 물리 데이터 및 생각거리 -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-md font-bold text-slate-900 mb-3 flex items-center">
+                            <i data-lucide="thermometer" class="w-5 h-5 mr-1.5 text-red-500"></i>실시간 고무줄 온도 변화
+                        </h3>
+                        <div class="flex items-center space-x-4 py-4 border-b border-slate-100">
+                            <div class="relative w-12 h-36 bg-slate-100 rounded-full border border-slate-200 flex flex-col justify-end p-1">
+                                <div id="thermometer-fluid" class="w-full bg-gradient-to-t from-orange-500 to-red-600 rounded-full transition-all duration-300" style="height: 25%;"></div>
+                            </div>
+                            <div>
+                                <div class="text-3xl font-black text-slate-900"><span id="rubber-temp">24.5</span>°C</div>
+                                <p class="text-xs text-slate-500 mt-1">안정 상태: 약 24°C</p>
+                                <p id="temp-status-text" class="text-xs font-bold text-slate-600 mt-3 bg-slate-100 px-2 py-1 rounded">변화가 아직 없습니다.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-4">
+                        <h4 class="text-sm font-bold text-slate-900 mb-2">실생활 질문 던지기</h4>
+                        <p class="text-xs text-slate-600 leading-relaxed bg-slate-50 p-3 rounded-lg border border-slate-100">
+                            "고무줄을 늘렸을 때 온도가 상승하는 현상은, 고무 입자들의 밀착 및 외력에 의한 고분자 사슬의 배향 변화와 에너지 보존 법칙으로 설명됩니다. 
+                            이렇듯 거시적인 <strong class="text-blue-600">온도 변화</strong>는 기체에서도 <strong class="text-red-500">입자의 내부 운동성</strong>과 아주 깊은 연관이 있습니다. 다음 단계에서 알아볼까요?"
+                        </p>
+                        <button onclick="switchTab('simulation')" class="w-full mt-4 bg-blue-600 hover:bg-blue-700 text-white font-bold py-2.5 rounded-xl transition duration-200 shadow-md flex items-center justify-center text-sm">
+                            <span>다음: 가상 실험실에서 알아보기</span>
+                            <i data-lucide="arrow-right" class="w-4 h-4 ml-1.5"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-simulation" class="tab-content hidden space-y-6 animate-fadeIn">
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between">
+                <div>
+                    <span class="bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">단계 2. 탐색 및 시뮬레이션 (20분)</span>
+                    <h2 class="text-2xl font-bold mt-2">기체 입자의 온도 및 질량에 따른 운동성 탐구</h2>
+                    <p class="text-blue-100 mt-1.5 text-sm leading-relaxed max-w-2xl">
+                        슬라이더를 움직여 온도를 변화시키고, 수소($H_2$), 산소($O_2$), 이산화탄소($CO_2$) 기체의 움직임을 정량적으로 비교해보세요.
+                    </p>
+                </div>
+                <div class="mt-4 md:mt-0 flex gap-2">
+                    <button id="btn-single-mode" onclick="setSimMode('single')" class="bg-white text-blue-700 font-bold px-4 py-2 rounded-xl text-xs shadow-sm border border-white flex items-center space-x-1.5">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                        <span>단일 기체 집중</span>
+                    </button>
+                    <button id="btn-compare-mode" onclick="setSimMode('compare')" class="bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-sm border border-blue-400/50 flex items-center space-x-1.5">
+                        <i data-lucide="columns" class="w-4 h-4"></i>
+                        <span>3개 기체 동시비교 (심화)</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 시뮬레이터 전체 레이아웃 -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+                <!-- 시뮬레이션 캔버스 컨테이너 (8 컬럼) -->
+                <div class="lg:col-span-8 flex flex-col space-y-4">
+                    <div class="bg-white border border-slate-200 rounded-2xl p-5 shadow-sm flex-grow flex flex-col">
+                        <!-- 캔버스 헤더 정보 -->
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between mb-4 pb-3 border-b border-slate-100">
+                            <div>
+                                <span class="text-xs text-slate-500 font-bold uppercase" id="current-mode-badge">단일 집중 모드</span>
+                                <h3 class="text-lg font-bold text-slate-900" id="current-gas-title">기체 입자 실시간 반응용기</h3>
+                            </div>
+                            <div class="flex items-center space-x-3 mt-2 sm:mt-0 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100 text-xs">
+                                <div class="flex items-center space-x-1.5">
+                                    <span class="w-3.5 h-3.5 rounded-full bg-cyan-400 border border-cyan-500 inline-block"></span>
+                                    <span class="font-medium text-slate-600">수소 (2u)</span>
+                                </div>
+                                <div class="flex items-center space-x-1.5">
+                                    <span class="w-3.5 h-3.5 rounded-full bg-red-400 border border-red-500 inline-block"></span>
+                                    <span class="font-medium text-slate-600">산소 (32u)</span>
+                                </div>
+                                <div class="flex items-center space-x-1.5">
+                                    <span class="w-3.5 h-3.5 rounded-full bg-slate-400 border border-slate-500 inline-block"></span>
+                                    <span class="font-medium text-slate-600">이산화탄소 (44u)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 캔버스 뷰포트 영역 (실제 2D 캔버스 드로잉) -->
+                        <div class="relative bg-slate-950 rounded-xl overflow-hidden aspect-[4/3] max-h-[460px] flex-grow flex items-center justify-center shadow-inner border border-slate-800" id="canvas-container">
+                            <!-- 열 이펙트 오버레이 -->
+                            <div id="sim-thermal-glow" class="absolute inset-0 bg-gradient-to-t from-red-600/10 to-transparent opacity-0 pointer-events-none transition-opacity duration-300"></div>
+                            
+                            <!-- 단일 기체 캔버스 -->
+                            <canvas id="simCanvas" class="w-full h-full block"></canvas>
+                            
+                            <!-- 3개 동시 비교용 분할 레이아웃 (기본 Hidden) -->
+                            <div id="compare-grids" class="absolute inset-0 grid grid-cols-3 gap-1 p-1 bg-slate-900 hidden pointer-events-none">
+                                <div class="relative bg-slate-950 rounded-lg flex flex-col border border-slate-800 overflow-hidden">
+                                    <canvas id="canvas-h2" class="w-full h-full block"></canvas>
+                                    <div class="absolute top-2 left-2 bg-cyan-500/80 text-white text-2xs font-bold px-2 py-0.5 rounded backdrop-blur">수소 H₂</div>
+                                </div>
+                                <div class="relative bg-slate-950 rounded-lg flex flex-col border border-slate-800 overflow-hidden">
+                                    <canvas id="canvas-o2" class="w-full h-full block"></canvas>
+                                    <div class="absolute top-2 left-2 bg-red-500/80 text-white text-2xs font-bold px-2 py-0.5 rounded backdrop-blur">산소 O₂</div>
+                                </div>
+                                <div class="relative bg-slate-950 rounded-lg flex flex-col border border-slate-800 overflow-hidden">
+                                    <canvas id="canvas-co2" class="w-full h-full block"></canvas>
+                                    <div class="absolute top-2 left-2 bg-slate-500/80 text-white text-2xs font-bold px-2 py-0.5 rounded backdrop-blur font-sans">이산화탄소 CO₂</div>
+                                </div>
+                            </div>
+
+                            <!-- 분자 상태 표시 뱃지 -->
+                            <div class="absolute top-3 right-3 flex items-center bg-black/60 backdrop-blur-md border border-white/10 px-3 py-1.5 rounded-lg space-x-2 text-white">
+                                <span class="relative flex h-2 w-2">
+                                    <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                                    <span class="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                                </span>
+                                <span class="text-xs font-mono font-bold tracking-wide text-emerald-400" id="sim-status-label">온도: 300K (27°C)</span>
+                            </div>
+
+                            <!-- 일시정지 오버레이 -->
+                            <div id="pause-overlay" class="absolute inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center hidden">
+                                <div class="bg-white/10 border border-white/20 px-6 py-3 rounded-full text-white font-bold tracking-wider text-sm flex items-center space-x-2">
+                                    <i data-lucide="play-circle" class="w-5 h-5 text-yellow-400"></i>
+                                    <span>일시정지 중 - 화면 재개 버튼을 누르세요</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 캔버스 조작 부가도구 -->
+                        <div class="flex items-center justify-between mt-4">
+                            <div class="flex items-center space-x-2">
+                                <button onclick="toggleSimulation()" id="btn-play-pause" class="bg-slate-800 hover:bg-slate-700 text-white px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center transition">
+                                    <i data-lucide="pause" class="w-3.5 h-3.5 mr-1" id="btn-play-icon"></i>
+                                    <span id="btn-play-text">시뮬레이션 일시정지</span>
+                                </button>
+                                <button onclick="resetSimulation()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center transition border border-slate-200">
+                                    <i data-lucide="refresh-cw" class="w-3.5 h-3.5 mr-1"></i>
+                                    <span>초기화</span>
+                                </button>
+                            </div>
+                            <div class="text-2xs text-slate-400 font-medium">
+                                * 실제 충돌 원리(질량 및 탄성 충돌)가 정량적으로 렌더링되고 있습니다.
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 제어 컨트롤 패널 (4 컬럼) -->
+                <div class="lg:col-span-4 flex flex-col space-y-6">
+                    <!-- 1. 제어기 변수 슬라이더 -->
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col space-y-5">
+                        <div class="border-b border-slate-100 pb-3 flex items-center justify-between">
+                            <h3 class="text-md font-bold text-slate-900 flex items-center">
+                                <i data-lucide="sliders" class="w-5 h-5 mr-1.5 text-indigo-500"></i> 환경 제어 슬라이더
+                            </h3>
+                            <span class="text-2xs font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded">변수 탐색</span>
+                        </div>
+
+                        <!-- 기체 선택 (단일 모드일 때만 활성화) -->
+                        <div id="gas-selector-container" class="space-y-2">
+                            <label class="text-xs font-bold text-slate-600 block">대상 기체 선택 (단일 기체 전용)</label>
+                            <div class="grid grid-cols-3 gap-2">
+                                <button onclick="selectGasType('H2')" id="btn-gas-H2" class="gas-type-btn border-2 border-blue-500 bg-blue-50 text-blue-700 font-bold py-2 rounded-xl text-xs transition-all flex flex-col items-center">
+                                    <span class="text-lg">H₂</span>
+                                    <span class="text-3xs text-blue-500 mt-0.5">수소(질량 2)</span>
+                                </button>
+                                <button onclick="selectGasType('O2')" id="btn-gas-O2" class="gas-type-btn border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-bold py-2 rounded-xl text-xs transition-all flex flex-col items-center">
+                                    <span class="text-lg">O₂</span>
+                                    <span class="text-3xs text-slate-400 mt-0.5">산소(질량 32)</span>
+                                </button>
+                                <button onclick="selectGasType('CO2')" id="btn-gas-CO2" class="gas-type-btn border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-bold py-2 rounded-xl text-xs transition-all flex flex-col items-center">
+                                    <span class="text-lg">CO₂</span>
+                                    <span class="text-3xs text-slate-400 mt-0.5">탄소(질량 44)</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- 온도 조절 슬라이더 -->
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <label for="temp-slider" class="text-xs font-bold text-slate-600 flex items-center">
+                                    <i data-lucide="flame" class="w-4 h-4 mr-1 text-red-500"></i> 용기 내부 온도 조절
+                                </label>
+                                <div class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md border border-slate-200">
+                                    <span id="temp-val-kelvin" class="text-blue-600 font-mono">300</span> K 
+                                    <span class="text-slate-400">/</span> 
+                                    <span id="temp-val-celsius" class="text-red-500 font-mono">27</span> °C
+                                </div>
+                            </div>
+                            <input type="range" id="temp-slider" min="100" max="600" value="300" step="5" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-blue-600" oninput="updateTemperature(this.value)">
+                            <div class="flex justify-between text-3xs text-slate-400 font-semibold px-0.5">
+                                <span class="flex items-center text-blue-500"><i data-lucide="chevrons-down" class="w-2.5 h-2.5"></i> 극저온(100K)</span>
+                                <span>상온(300K)</span>
+                                <span class="flex items-center text-red-500">초고온(600K) <i data-lucide="chevrons-up" class="w-2.5 h-2.5"></i></span>
+                            </div>
+                        </div>
+
+                        <!-- 입자 운동성 조절 슬라이더 (추가됨) -->
+                        <div class="space-y-3 pt-3 border-t border-slate-100">
+                            <div class="flex items-center justify-between">
+                                <label for="motion-slider" class="text-xs font-bold text-slate-600 flex items-center">
+                                    <i data-lucide="activity" class="w-4 h-4 mr-1 text-emerald-500"></i> 입자 운동성 (평균 속력) 조절
+                                </label>
+                                <div class="text-xs font-bold bg-slate-100 text-slate-700 px-2.5 py-1 rounded-md border border-slate-200">
+                                    <span id="motion-val-percent" class="text-emerald-600 font-mono">46</span> %
+                                </div>
+                            </div>
+                            <input type="range" id="motion-slider" min="10" max="100" value="46" step="1" class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-emerald-500" oninput="updateMotion(this.value)">
+                            <div class="flex justify-between text-3xs text-slate-400 font-semibold px-0.5">
+                                <span class="flex items-center text-blue-400">둔함(10%)</span>
+                                <span>보통(50%)</span>
+                                <span class="flex items-center text-red-500">매우 격렬(100%) <i data-lucide="zap" class="w-2.5 h-2.5 ml-0.5"></i></span>
+                            </div>
+                        </div>
+
+                        <!-- 운동 속도 배율 (미세 튜닝용) -->
+                        <div class="space-y-2 pt-2 border-t border-slate-100">
+                            <div class="flex items-center justify-between">
+                                <label for="scale-slider" class="text-xs font-bold text-slate-600 flex items-center">
+                                    <i data-lucide="eye" class="w-4 h-4 mr-1 text-teal-500"></i> 미세 속도 관찰 배율
+                                </label>
+                                <span id="scale-val" class="text-xs font-bold font-mono text-slate-700">1.0x</span>
+                            </div>
+                            <input type="range" id="scale-slider" min="0.2" max="2.0" value="1.0" step="0.1" class="w-full h-1.5 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-teal-600" oninput="updateSpeedScale(this.value)">
+                        </div>
+                    </div>
+
+                    <!-- 2. 실시간 과학적 분석 데이터 계측판 -->
+                    <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col space-y-4">
+                        <h3 class="text-md font-bold text-slate-900 flex items-center border-b border-slate-100 pb-3">
+                            <i data-lucide="activity" class="w-5 h-5 mr-1.5 text-emerald-500"></i> 실시간 계측 데이터 분석
+                        </h3>
+                        
+                        <!-- 정량적 데이터 테이블 -->
+                        <div class="space-y-3 text-xs">
+                            <div class="grid grid-cols-2 gap-2 bg-slate-50 p-2.5 rounded-lg border border-slate-100">
+                                <div>
+                                    <p class="text-slate-400 font-medium">평균 분자 속력 ($v_{rms}$)</p>
+                                    <p class="text-lg font-bold text-slate-800 mt-0.5" id="data-avg-speed">~ m/s</p>
+                                </div>
+                                <div>
+                                    <p class="text-slate-400 font-medium">분자 한 개의 질량</p>
+                                    <p class="text-lg font-bold text-slate-800 mt-0.5" id="data-molecular-mass">~ u</p>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 pt-1">
+                                <div class="flex justify-between items-center text-slate-600">
+                                    <span>평균 운동에너지 ($E_k \propto T$)</span>
+                                    <span class="font-bold text-indigo-600 font-mono" id="data-kinetic-energy">~ J</span>
+                                </div>
+                                <div class="w-full bg-slate-100 rounded-full h-2 overflow-hidden">
+                                    <div id="energy-progress-bar" class="bg-indigo-500 h-full transition-all duration-300" style="width: 50%;"></div>
+                                </div>
+                            </div>
+
+                            <!-- 입자 거동 패턴 요약 팁 -->
+                            <div class="bg-blue-50 border border-blue-100 p-3 rounded-xl mt-3">
+                                <h4 class="font-bold text-blue-900 flex items-center">
+                                    <i data-lucide="info" class="w-3.5 h-3.5 mr-1"></i>데이터 확인 포인트!
+                                </h4>
+                                <ul class="list-disc pl-4 text-3xs text-blue-800 space-y-1.5 mt-1.5 leading-relaxed">
+                                    <li>온도(T)를 높이면 질량에 상관없이 모든 입자의 <strong>평균 운동에너지</strong>는 정비례하여 증가합니다.</li>
+                                    <li>하지만 분자의 <strong>평균 속도</strong>는 질량의 제곱근에 반비례합니다 ($v \propto \sqrt{T/M}$).</li>
+                                    <li>따라서 같은 온도라도 가벼운 <strong class="text-teal-600">수소(H₂)</strong>가 가장 빠르고, <strong class="text-slate-700">이산화탄소(CO₂)</strong>가 가장 느립니다.</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-journal" class="tab-content hidden space-y-6 animate-fadeIn">
+            <div class="bg-gradient-to-r from-emerald-50 to-teal-50 border border-emerald-100 rounded-2xl p-6 shadow-sm">
+                <span class="bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">단계 3. 개별 및 모둠 활동지 작성 (10분)</span>
+                <h2 class="text-2xl font-bold text-slate-900 mt-3">온도와 기체 입자의 관계 탐구 보고서</h2>
+                <p class="text-slate-600 mt-2 text-sm leading-relaxed">
+                    시뮬레이션에서 실험한 결과를 관찰하여 빈칸을 입력하고, AI 챗봇 검토 및 모둠원 공유를 진행할 준비를 해보세요.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- 활동지 폼 (2컬럼) -->
+                <div class="lg:col-span-2 bg-white border border-slate-200 rounded-2xl p-6 shadow-sm space-y-6">
+                    <h3 class="text-lg font-bold text-slate-900 flex items-center border-b border-slate-100 pb-3">
+                        <i data-lucide="edit-3" class="w-5.5 h-5.5 mr-1.5 text-emerald-600"></i> 기재용 활동지 양식
+                    </h3>
+
+                    <!-- 인적 사항 -->
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-xs font-bold text-slate-500 block mb-1">모둠명 / 학번</label>
+                            <input type="text" id="student-id" placeholder="예: 3모둠 / 10101 홍길동" class="w-full text-sm bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        </div>
+                        <div>
+                            <label class="text-xs font-bold text-slate-500 block mb-1">제출일자</label>
+                            <input type="text" id="submit-date" readonly class="w-full text-sm bg-slate-100 text-slate-500 border border-slate-200 rounded-lg px-3 py-2.5 cursor-not-allowed">
+                        </div>
+                    </div>
+
+                    <!-- 질문 1 -->
+                    <div class="space-y-2">
+                        <label class="text-sm font-bold text-slate-800 block leading-relaxed">
+                            Q1. 온도를 100K에서 600K로 높였을 때, 각 기체들의 입자 운동성과 평균 운동에너지는 어떻게 되었나요? 
+                            (기억에 남는 정량적 수치를 포함하여 관찰 결과를 쓰세요)
+                        </label>
+                        <textarea id="q1-answer" rows="3" placeholder="예: 온도를 300K에서 600K로 올리자, 용기 벽면에 충돌하는 입자들의 속도가 훨씬 빨라졌습니다. 정량적 데이터에서도 평균 운동 에너지가 2배 증가함을 확인하였습니다..." class="w-full text-sm bg-slate-50 border border-slate-200 rounded-lg p-3.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                    </div>
+
+                    <!-- 질문 2 -->
+                    <div class="space-y-2">
+                        <label class="text-sm font-bold text-slate-800 block leading-relaxed">
+                            Q2. [질량 비교] 같은 온도(예: 300K)에서 수소($H_2$), 산소($O_2$), 이산화탄소($CO_2$) 중 입자의 속력이 가장 빠른 것은 무엇이며, 입자의 질량은 속력과 어떤 관계가 있는지 탐구하여 설명해보세요. (핵심 성취기준 연계 질문)
+                        </label>
+                        <textarea id="q2-answer" rows="3" placeholder="예: 같은 온도에서 입자의 평균 속력은 수소가 가장 빠르고 이산화탄소가 가장 느립니다. 입자의 질량이 가벼울수록 더 활발하고 빠르게 운동한다는 점을 배웠습니다..." class="w-full text-sm bg-slate-50 border border-slate-200 rounded-lg p-3.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                    </div>
+
+                    <!-- 질문 3 (실생활 적용 문제 - 지도안 반영) -->
+                    <div class="space-y-2">
+                        <label class="text-sm font-bold text-slate-800 block leading-relaxed">
+                            Q3. [설명 및 적용] 특정 물질 A의 온도를 높이기 위해 과학적(물리적)으로 입자 수준에서 어떤 작업을 해주어야 할까요? 입자의 움직임과 연결지어 결론을 도출해 봅시다.
+                        </label>
+                        <textarea id="q3-answer" rows="3" placeholder="예: 특정 물질 A의 온도를 높이려면, 외부에서 열을 가해 입자들에 에너지를 전달해주어야 합니다. 그러면 입자들이 활발하게 운동하면서 충돌 횟수와 속도가 올라가고 결과적으로 온도가 올라가게 됩니다..." class="w-full text-sm bg-slate-50 border border-slate-200 rounded-lg p-3.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                    </div>
+
+                    <!-- 제어 버튼들 -->
+                    <div class="flex items-center justify-between pt-4 border-t border-slate-100">
+                        <button onclick="clearJournal()" class="text-xs font-bold text-slate-500 hover:text-slate-700 flex items-center">
+                            <i data-lucide="trash-2" class="w-4 h-4 mr-1"></i> 모두 지우기
+                        </button>
+                        <button onclick="submitJournalToAI()" class="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-6 py-2.5 rounded-xl transition shadow-md flex items-center space-x-1.5 text-sm">
+                            <i data-lucide="check-square" class="w-4 h-4"></i>
+                            <span>작성 완료 및 AI 검토 요청하기</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 활동 길잡이 카드 (1컬럼) -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <h3 class="text-md font-bold text-slate-900 mb-3 flex items-center">
+                            <i data-lucide="award" class="w-5 h-5 mr-1.5 text-amber-500"></i>과정 중심 평가 기준표
+                        </h3>
+                        
+                        <div class="space-y-3.5 text-xs">
+                            <div class="p-3 bg-red-50 border-l-4 border-red-500 rounded-r-lg">
+                                <span class="font-bold text-red-800 block">심화 평가 기준 (상)</span>
+                                <p class="text-slate-600 mt-1 leading-relaxed">
+                                    입자의 종류(질량)에 따라 입자의 운동성과 온도 사이의 관계(속도 차이의 정량적 해석)가 다름을 구체적으로 비교 설명할 수 있다.
+                                </p>
+                            </div>
+                            <div class="p-3 bg-amber-50 border-l-4 border-amber-500 rounded-r-lg">
+                                <span class="font-bold text-amber-800 block">기본 평가 기준 (중)</span>
+                                <p class="text-slate-600 mt-1 leading-relaxed">
+                                    정량적 시뮬레이션 데이터를 근거로 입자의 운동성과 온도 사이의 정비례 관계를 설명할 수 있다.
+                                </p>
+                            </div>
+                            <div class="p-3 bg-slate-50 border-l-4 border-slate-400 rounded-r-lg">
+                                <span class="font-bold text-slate-800 block">기초 평가 기준 (하)</span>
+                                <p class="text-slate-600 mt-1 leading-relaxed">
+                                    시뮬레이터 온도를 올릴 때 기체 입자의 거동 변화(빨라짐)를 시각적으로 확인하고 의견을 제시한다.
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mt-6 pt-4 border-t border-slate-100 bg-slate-50 p-4 rounded-xl text-2xs text-slate-500">
+                        <p class="font-bold text-slate-700 flex items-center mb-1">
+                            <i data-lucide="help-circle" class="w-3.5 h-3.5 mr-1 text-slate-400"></i>작성 가이드라인
+                        </p>
+                        "작성을 완료한 후 우측 하단 버튼을 누르면 AI 챗봇 채점 피드백으로 즉각 연동됩니다. 수정 보완하여 제출을 완벽하게 완성해보세요!"
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-ai-chat" class="tab-content hidden space-y-6 animate-fadeIn">
+            <div class="bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-2xl p-6 shadow-md flex flex-col md:flex-row md:items-center justify-between">
+                <div>
+                    <span class="bg-white/20 text-white text-xs font-bold px-3 py-1 rounded-full uppercase tracking-wider">AI 피드백 채널</span>
+                    <h2 class="text-2xl font-bold mt-2">AI 과학 멘토 피드백 챗봇</h2>
+                    <p class="text-blue-100 mt-1 text-sm leading-relaxed max-w-2xl">
+                        활동지 정답 내용을 검증받고, 입자의 운동과 온도에 관한 오개념을 교정하는 1:1 맞춤형 피드백을 제공합니다.
+                    </p>
+                </div>
+                <div class="mt-4 md:mt-0">
+                    <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-white text-blue-600 shadow-sm">
+                        <i data-lucide="bot" class="w-4 h-4 mr-1.5 animate-bounce"></i>실시간 동작 중
+                    </span>
+                </div>
+            </div>
+
+            <!-- 채팅창 인터페이스 -->
+            <div class="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden flex flex-col h-[550px]">
+                <!-- 챗봇 탑 헤더 -->
+                <div class="bg-slate-50 border-b border-slate-100 px-6 py-4 flex items-center justify-between">
+                    <div class="flex items-center space-x-3">
+                        <div class="bg-indigo-100 text-indigo-600 p-2 rounded-xl">
+                            <i data-lucide="bot" class="w-5 h-5"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-sm font-bold text-slate-900 leading-tight">Gemini AI 과학 피드백 봇</h3>
+                            <p class="text-3xs text-emerald-600 font-bold flex items-center mt-0.5">
+                                <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block mr-1"></span>실시간 오개념 교정 대기 중
+                            </p>
+                        </div>
+                    </div>
+                    <button onclick="clearChat()" class="text-slate-400 hover:text-slate-600 text-xs flex items-center font-bold">
+                        <i data-lucide="eraser" class="w-3.5 h-3.5 mr-1"></i>대화 초기화
+                    </button>
+                </div>
+
+                <!-- 메시지 스크롤 박스 -->
+                <div id="chat-messages" class="flex-grow p-6 overflow-y-auto space-y-4 bg-slate-50/50">
+                    <!-- 기본 웰컴 메시지 -->
+                    <div class="flex items-start space-x-3 max-w-[85%]">
+                        <div class="bg-indigo-600 text-white p-2 rounded-xl mt-1 flex-shrink-0">
+                            <i data-lucide="bot" class="w-4 h-4"></i>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs text-sm text-slate-700 leading-relaxed">
+                            반갑습니다! 과학 탐구 학습에 오신 것을 환영해요. 👋<br><br>
+                            저는 여러분이 <strong class="text-blue-600">온도와 기체 입자의 관계</strong> 시뮬레이터에서 탐색한 결과와 작성한 <strong>탐구 활동지</strong>를 토대로 피드백을 전달하는 AI 챗봇입니다.<br><br>
+                            활동지를 모두 작성하고 <strong>'작성 완료 및 AI 검토 요청하기'</strong>를 눌러보거나, 궁금한 기체 분자 상식을 여기에 직접 물어보세요!
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 메시지 입력 영역 -->
+                <div class="border-t border-slate-100 p-4 bg-white flex items-center space-x-2">
+                    <input type="text" id="chat-input" placeholder="질문이나 궁금한 물리 현상에 대해 써보세요... (예: 질량이 가벼우면 왜 더 빨라져요?)" class="flex-grow text-sm bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-indigo-500" onkeypress="handleChatKey(event)">
+                    <button onclick="sendMessage()" class="bg-indigo-600 hover:bg-indigo-700 text-white p-3 rounded-xl transition shadow-md">
+                        <i data-lucide="send" class="w-4 h-4"></i>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        // 현재 활성화된 탭 상태
+        let currentTab = 'motivation';
+        
+        // 시뮬레이션 설정 상수 및 상태
+        let simMode = 'single'; // 'single' 또는 'compare'
+        let currentGas = 'H2';  // 'H2', 'O2', 'CO2'
+        let temperature = 300;   // Kelvin 단위 (100K ~ 600K)
+        let speedScale = 1.0;    // 시각적 배율 조정
+        let isSimRunning = true; // 재생 중 여부
+
+        // 가스 입자의 정량적 물리 프로필 정의
+        const GasProfiles = {
+            'H2':  { mass: 2,  radius: 5,  color: '#22d3ee', name: '수소 (H₂)' },
+            'O2':  { mass: 32, radius: 8,  color: '#f87171', name: '산소 (O₂)' },
+            'CO2': { mass: 44, radius: 11, color: '#94a3b8', name: '이산화탄소 (CO₂)' }
+        };
+
+        // 캔버스 엘리먼트 & 컨텍스트 저장용 객체
+        const Canvases = {
+            single: { el: null, ctx: null, particles: [] },
+            h2:     { el: null, ctx: null, particles: [] },
+            o2:     { el: null, ctx: null, particles: [] },
+            co2:    { el: null, ctx: null, particles: [] }
+        };
+
+        // 고무줄 활동 상태 변수
+        let rubberState = {
+            isDragging: false,
+            startX: 0,
+            currentX: 0,
+            stretchCount: 0,
+            heatEnergy: 0,
+            currentTemp: 24.5,
+            lastStretchTime: 0
+        };
+
+        // 탭 전환 애니메이션 제어
+        function switchTab(tabId) {
+            currentTab = tabId;
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`tab-${tabId}`).classList.remove('hidden');
+
+            // 탭 데스크톱 스타일 업데이트
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('bg-white', 'text-slate-900', 'shadow-sm');
+                el.classList.add('text-slate-600', 'hover:text-slate-900');
+            });
+            const activeTabBtn = document.getElementById(`tab-btn-${tabId}`);
+            if (activeTabBtn) {
+                activeTabBtn.classList.remove('text-slate-600', 'hover:text-slate-900');
+                activeTabBtn.classList.add('bg-white', 'text-slate-900', 'shadow-sm');
+            }
+
+            // 모바일 탭 스타일 업데이트
+            document.querySelectorAll('.m-tab-btn').forEach(el => {
+                el.classList.remove('text-blue-600');
+                el.classList.add('text-slate-400');
+            });
+            const activeMTabBtn = document.getElementById(`m-tab-btn-${tabId}`);
+            if (activeMTabBtn) {
+                activeMTabBtn.classList.remove('text-slate-400');
+                activeMTabBtn.classList.add('text-blue-600');
+            }
+
+            // 탭 변경 시 캔버스 사이즈가 깨질 수 있으므로 레이아웃 갱신
+            if (tabId === 'simulation') {
+                setTimeout(resizeAllCanvases, 100);
+            }
+        }
+
+        // 고무줄 탐구 초기화 및 이벤트 리스너 등록
+        function initRubberSim() {
+            const container = document.getElementById('rubber-container');
+            const handle = document.getElementById('rubber-handle');
+            
+            // 제출일자 채우기
+            const dateInput = document.getElementById('submit-date');
+            if (dateInput) {
+                const today = new Date();
+                dateInput.value = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+            }
+
+            // 고무줄 드래그 이벤트 핸들링 (마우스) - 컨테이너 전체에서 쉽게 클릭/드래그가 가능하도록 바인딩
+            container.addEventListener('mousedown', startRubberDrag);
+            window.addEventListener('mousemove', dragRubber);
+            window.addEventListener('mouseup', stopRubberDrag);
+
+            // 터치 이벤트 대응 (모바일) - 터치 반응성 향상 및 화면 스크롤 방지
+            container.addEventListener('touchstart', startRubberDrag, {passive: false});
+            window.addEventListener('touchmove', dragRubber, {passive: false});
+            window.addEventListener('touchend', stopRubberDrag);
+        }
+
+        function startRubberDrag(e) {
+            // 마우스 왼쪽 버튼 클릭이거나 터치 이벤트일 경우에만 실행
+            if (e.type === 'mousedown' && e.button !== 0) return;
+            e.preventDefault();
+            rubberState.isDragging = true;
+            updateRubberPosition(e);
+            document.getElementById('rubber-action-tip').innerText = '빠르게 늘렸다 줄여 보세요!';
+        }
+
+        function dragRubber(e) {
+            if (!rubberState.isDragging) return;
+            e.preventDefault();
+            updateRubberPosition(e);
+        }
+
+        function updateRubberPosition(e) {
+            let clientX;
+            if (e.touches && e.touches.length > 0) {
+                clientX = e.touches[0].clientX;
+            } else {
+                clientX = e.clientX;
+            }
+
+            if (clientX === undefined) return;
+
+            const container = document.getElementById('rubber-container');
+            const rect = container.getBoundingClientRect();
+            let x = clientX - rect.left;
+
+            // 영역 제한 (핸들 가동 범위 제한 10% ~ 90%)
+            const minX = rect.width * 0.1;
+            const maxX = rect.width * 0.9;
+            if (x < minX) x = minX;
+            if (x > maxX) x = maxX;
+
+            rubberState.currentX = x;
+
+            // SVG 요소 갱신
+            const handle = document.getElementById('rubber-handle');
+            const line = document.getElementById('rubber-line');
+            
+            const percent = (x / rect.width) * 100;
+            handle.setAttribute('cx', `${percent}%`);
+            line.setAttribute('x2', `${percent}%`);
+
+            // 당김에 따른 운동 에너지 누적 계산
+            const now = Date.now();
+            if (rubberState.lastStretchTime > 0) {
+                const timeDiff = now - rubberState.lastStretchTime;
+                // 빠른 움직임 감지
+                if (timeDiff < 250) {
+                    rubberState.heatEnergy += 2.0;
+                    if (rubberState.heatEnergy > 100) rubberState.heatEnergy = 100;
+                    rubberState.stretchCount += 1;
+                    
+                    // 온도 상승 공식 적용
+                    rubberState.currentTemp = 24.5 + (rubberState.heatEnergy * 0.12);
+                    updateRubberUI();
+                }
+            }
+            rubberState.lastStretchTime = now;
+        }
+
+        function stopRubberDrag() {
+            if (!rubberState.isDragging) return;
+            rubberState.isDragging = false;
+            
+            // 핸들을 원래 위치(중앙 부근 50%)로 부드럽게 복구
+            const handle = document.getElementById('rubber-handle');
+            const line = document.getElementById('rubber-line');
+            
+            handle.setAttribute('cx', '50%');
+            line.setAttribute('x2', '90%');
+            
+            document.getElementById('rubber-action-tip').innerText = '잘하셨어요! 계속 반복해보세요.';
+        }
+
+        function updateRubberUI() {
+            document.getElementById('stretch-count').innerText = Math.floor(rubberState.stretchCount / 2);
+            document.getElementById('heat-energy-val').innerText = Math.round(rubberState.heatEnergy);
+            document.getElementById('rubber-temp').innerText = rubberState.currentTemp.toFixed(1);
+            
+            // 온도계 게이지 갱신 (기본 높이: 25% ~ 최대 85%)
+            const thermHeight = 25 + (rubberState.heatEnergy * 0.6);
+            document.getElementById('thermometer-fluid').style.height = `${thermHeight}%`;
+
+            // 마찰 열에너지 글로우 배경 밝기 조절
+            document.getElementById('rubber-heat-glow').style.opacity = rubberState.heatEnergy * 0.005;
+
+            const statusText = document.getElementById('temp-status-text');
+            if (rubberState.heatEnergy > 75) {
+                statusText.innerText = "🚨 훌륭합니다! 입자들이 폭발적으로 운동하며 뜨거워지고 있습니다!";
+                statusText.className = "text-xs font-bold text-red-600 mt-3 bg-red-50 p-2 rounded border border-red-200 animate-pulse";
+            } else if (rubberState.heatEnergy > 30) {
+                statusText.innerText = "🔥 온도가 슬슬 오르고 있습니다. 조금 더 빠르게 해보세요!";
+                statusText.className = "text-xs font-bold text-orange-600 mt-3 bg-orange-50 p-2 rounded border border-orange-200";
+            } else {
+                statusText.innerText = "❄️ 미세하게 변화하는 중입니다.";
+                statusText.className = "text-xs font-bold text-slate-600 mt-3 bg-slate-100 p-2 rounded border border-slate-200";
+            }
+        }
+
+        function resetRubber() {
+            rubberState = {
+                isDragging: false,
+                startX: 0,
+                currentX: 0,
+                stretchCount: 0,
+                heatEnergy: 0,
+                currentTemp: 24.5,
+                lastStretchTime: 0
+            };
+            updateRubberUI();
+            const handle = document.getElementById('rubber-handle');
+            const line = document.getElementById('rubber-line');
+            handle.setAttribute('cx', '50%');
+            line.setAttribute('x2', '90%');
+            document.getElementById('rubber-action-tip').innerText = '파란색 핸들을 잡고 드래그하세요!';
+        }
+
+        // 쿨다운 루프 (온도가 서서히 식게 만듦)
+        setInterval(() => {
+            if (!rubberState.isDragging && rubberState.heatEnergy > 0) {
+                rubberState.heatEnergy -= 1.5;
+                if (rubberState.heatEnergy < 0) rubberState.heatEnergy = 0;
+                rubberState.currentTemp = 24.5 + (rubberState.heatEnergy * 0.12);
+                updateRubberUI();
+            }
+        }, 300);
+
+
+        // 입자(Particle) 클래스 정의
+        class Particle {
+            constructor(x, y, gasType, boundsWidth, boundsHeight) {
+                this.gasType = gasType;
+                const profile = GasProfiles[gasType];
+                this.mass = profile.mass;
+                this.radius = profile.radius;
+                this.color = profile.color;
+                
+                // 위치 지정
+                this.x = x;
+                this.y = y;
+                
+                // 속도 벡터 초기 분배
+                const angle = Math.random() * Math.PI * 2;
+                this.speed = this.calculateTargetSpeed();
+                this.vx = Math.cos(angle) * this.speed;
+                this.vy = Math.sin(angle) * this.speed;
+
+                this.boundsWidth = boundsWidth;
+                this.boundsHeight = boundsHeight;
+            }
+
+            // 기체 분자 운동 에너지 공식: V_rms = sqrt(3 * R * T / M) 기반 시각 보정 속도 산출
+            calculateTargetSpeed() {
+                // 상온 300K, 수소(M=2) 속도를 기준으로 설정하고 다른 기체는 질량 비율의 제곱근 역비례
+                // v = K * sqrt(T / M)
+                const baseConstant = 1.35; 
+                return baseConstant * Math.sqrt(temperature / this.mass) * speedScale;
+            }
+
+            // 실시간 온도/속도 스케일 변경에 의한 속도 벡터 크기 조정
+            adjustSpeed() {
+                const currentTargetSpeed = this.calculateTargetSpeed();
+                const currentSpeed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
+                if (currentSpeed === 0) return;
+                
+                // 기존 진행 방향 벡터 유지한 채 속력 크기만 비례 조정
+                this.vx = (this.vx / currentSpeed) * currentTargetSpeed;
+                this.vy = (this.vy / currentSpeed) * currentTargetSpeed;
+            }
+
+            // 매 프레임 업데이트
+            update() {
+                if (!isSimRunning) return;
+
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // 벽 충돌 제어 (탄성 충돌)
+                if (this.x - this.radius < 0) {
+                    this.x = this.radius;
+                    this.vx = -this.vx;
+                } else if (this.x + this.radius > this.boundsWidth) {
+                    this.x = this.boundsWidth - this.radius;
+                    this.vx = -this.vx;
+                }
+
+                if (this.y - this.radius < 0) {
+                    this.y = this.radius;
+                    this.vy = -this.vy;
+                } else if (this.y + this.radius > this.boundsHeight) {
+                    this.y = this.boundsHeight - this.radius;
+                    this.vy = -this.vy;
+                }
+            }
+
+            // 화면 그리기
+            draw(ctx) {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                
+                // 광원 느낌의 입자 효과 (그라데이션 채우기)
+                const gradient = ctx.createRadialGradient(
+                    this.x - this.radius * 0.2, this.y - this.radius * 0.2, this.radius * 0.1,
+                    this.x, this.y, this.radius
+                );
+                gradient.addColorStop(0, '#ffffff');
+                gradient.addColorStop(0.3, this.color);
+                gradient.addColorStop(1, '#020617');
+                
+                ctx.fillStyle = gradient;
+                ctx.shadowColor = this.color;
+                ctx.shadowBlur = this.radius * 0.8;
+                ctx.fill();
+                ctx.closePath();
+                
+                // 그림자 세팅 초기화로 다음 프레임 영향 최소화
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        // 캔버스 초기 설정
+        function initSimulation() {
+            Canvases.single.el = document.getElementById('simCanvas');
+            Canvases.h2.el = document.getElementById('canvas-h2');
+            Canvases.o2.el = document.getElementById('canvas-o2');
+            Canvases.co2.el = document.getElementById('canvas-co2');
+
+            Object.keys(Canvases).forEach(key => {
+                Canvases[key].ctx = Canvases[key].el.getContext('2d');
+            });
+
+            resizeAllCanvases();
+            populateParticles();
+            
+            // 애니메이션 루프 가동
+            requestAnimationFrame(animateLoop);
+        }
+
+        // 화면 크기에 대응하는 캔버스 해상도 조정
+        function resizeAllCanvases() {
+            const container = document.getElementById('canvas-container');
+            const rect = container.getBoundingClientRect();
+            
+            // 단일 캔버스 세팅
+            Canvases.single.el.width = rect.width;
+            Canvases.single.el.height = rect.height;
+
+            // 3분할 캔버스 세팅
+            const subW = rect.width / 3 - 4;
+            const subH = rect.height;
+            ['h2', 'o2', 'co2'].forEach(key => {
+                Canvases[key].el.width = subW;
+                Canvases[key].el.height = subH;
+            });
+
+            // 캔버스 사이즈가 전면적으로 바뀌었을 때 입자 재생성
+            populateParticles();
+        }
+
+        // 각 캔버스 공간 내 입자들 채워 넣기
+        function populateParticles() {
+            // 1. 단일 집중 모드용
+            const singleW = Canvases.single.el.width;
+            const singleH = Canvases.single.el.height;
+            Canvases.single.particles = createParticlesForContainer(currentGas, 25, singleW, singleH);
+
+            // 2. 동시 비교 모드용
+            const subW = Canvases.h2.el.width;
+            const subH = Canvases.h2.el.height;
+            Canvases.h2.particles = createParticlesForContainer('H2', 20, subW, subH);
+            Canvases.o2.particles = createParticlesForContainer('O2', 20, subW, subH);
+            Canvases.co2.particles = createParticlesForContainer('CO2', 20, subW, subH);
+
+            updateAnalyticPanel();
+        }
+
+        // 특정 컨테이너 크기에 맞는 입자 어레이 배열 반환 함수
+        function createParticlesForContainer(gasType, count, w, h) {
+            const arr = [];
+            const r = GasProfiles[gasType].radius;
+            for (let i = 0; i < count; i++) {
+                // 벽에 걸치지 않는 안전 내부 영역에서 랜덤 생성
+                const x = r + Math.random() * (w - r * 2);
+                const y = r + Math.random() * (h - r * 2);
+                arr.push(new Particle(x, y, gasType, w, h));
+            }
+            return arr;
+        }
+
+        // 프레임별 물리 동작 반복 가동
+        function animateLoop() {
+            if (simMode === 'single') {
+                const { ctx, el, particles } = Canvases.single;
+                ctx.clearRect(0, 0, el.width, el.height);
+                
+                // 입자 순회하며 연산 및 그리기
+                particles.forEach(p => {
+                    p.update();
+                    p.draw(ctx);
+                });
+            } else {
+                // 비교 모드
+                ['h2', 'o2', 'co2'].forEach(key => {
+                    const { ctx, el, particles } = Canvases[key];
+                    ctx.clearRect(0, 0, el.width, el.height);
+                    particles.forEach(p => {
+                        p.update();
+                        p.draw(ctx);
+                    });
+                });
+            }
+
+            requestAnimationFrame(animateLoop);
+        }
+
+        // 온도 조절 슬라이더 이동 시 호출
+        function updateTemperature(val) {
+            temperature = parseInt(val);
+            
+            // 물리 계산 표시값 업데이트
+            document.getElementById('temp-val-kelvin').innerText = temperature;
+            document.getElementById('temp-val-celsius').innerText = Math.round(temperature - 273);
+            
+            // 입자 운동성 슬라이더 동기화 (100K~600K를 10%~100% 범위로 선형 매핑)
+            const motionVal = Math.round(10 + ((temperature - 100) / 500) * 90);
+            document.getElementById('motion-slider').value = motionVal;
+            document.getElementById('motion-val-percent').innerText = motionVal;
+
+            // 상단 우측 실시간 인디케이터 라벨
+            document.getElementById('sim-status-label').innerText = `온도: ${temperature}K (${Math.round(temperature-273)}°C)`;
+
+            // 캔버스 배경 온도 히터/쿨러 시각 효과 제어
+            const thermalGlow = document.getElementById('sim-thermal-glow');
+            const ratio = (temperature - 100) / 500; // 0.0 ~ 1.0 범위 변환
+            thermalGlow.style.opacity = ratio * 0.8; // 온도가 높을수록 더 빨갛게
+
+            // 현재 가용 입자들의 속도 전면 리셋 및 조정
+            Object.keys(Canvases).forEach(key => {
+                Canvases[key].particles.forEach(p => p.adjustSpeed());
+            });
+
+            updateAnalyticPanel();
+        }
+
+        // 운동성 슬라이더 조절 시 호출 (온도 슬라이더와 실시간 동기화)
+        function updateMotion(val) {
+            const motionPercent = parseInt(val);
+            document.getElementById('motion-val-percent').innerText = motionPercent;
+
+            // 운동성 퍼센트를 온도로 역산 (10%~100% -> 100K~600K)
+            const rawTemp = 100 + ((motionPercent - 10) / 90) * 500;
+            const calculatedTemp = Math.round(rawTemp / 5) * 5; // 5K 단계 대응 보정
+
+            // 온도 변수 및 슬라이더 동시 갱신
+            temperature = calculatedTemp;
+            document.getElementById('temp-slider').value = calculatedTemp;
+
+            document.getElementById('temp-val-kelvin').innerText = temperature;
+            document.getElementById('temp-val-celsius').innerText = Math.round(temperature - 273);
+            document.getElementById('sim-status-label').innerText = `온도: ${temperature}K (${Math.round(temperature-273)}°C)`;
+
+            // 캔버스 배경 온도 시각 효과 제어
+            const thermalGlow = document.getElementById('sim-thermal-glow');
+            const ratio = (temperature - 100) / 500;
+            thermalGlow.style.opacity = ratio * 0.8;
+
+            // 입자들의 속도 갱신
+            Object.keys(Canvases).forEach(key => {
+                Canvases[key].particles.forEach(p => p.adjustSpeed());
+            });
+
+            updateAnalyticPanel();
+        }
+
+        // 관찰 속도 배율 변경 시 호출
+        function updateSpeedScale(val) {
+            speedScale = parseFloat(val);
+            document.getElementById('scale-val').innerText = `${speedScale.toFixed(1)}x`;
+
+            Object.keys(Canvases).forEach(key => {
+                Canvases[key].particles.forEach(p => p.adjustSpeed());
+            });
+        }
+
+        // 단일 기체 종류 전환 (H2 -> O2 -> CO2)
+        function selectGasType(gasKey) {
+            currentGas = gasKey;
+            
+            // 모든 버튼 비활성화 -> 클릭 버튼 활성화
+            document.querySelectorAll('.gas-type-btn').forEach(btn => {
+                btn.className = "gas-type-btn border-2 border-slate-200 bg-white hover:bg-slate-50 text-slate-600 font-bold py-2 rounded-xl text-xs transition-all flex flex-col items-center";
+                // 보조 텍스트 색상도 복구
+                const label = btn.querySelector('span:last-child');
+                if (label) label.className = "text-3xs text-slate-400 mt-0.5";
+            });
+
+            const activeBtn = document.getElementById(`btn-gas-${gasKey}`);
+            activeBtn.className = "gas-type-btn border-2 border-blue-500 bg-blue-50 text-blue-700 font-bold py-2 rounded-xl text-xs transition-all flex flex-col items-center";
+            const activeLabel = activeBtn.querySelector('span:last-child');
+            if (activeLabel) activeLabel.className = "text-3xs text-blue-500 mt-0.5";
+
+            // 타이틀 교체
+            document.getElementById('current-gas-title').innerText = `${GasProfiles[gasKey].name} 반응용기 집중 시뮬레이션`;
+
+            // 신규 입자 풀 재생성
+            populateParticles();
+        }
+
+        // 보기 모드 설정 (단일 / 동시비교)
+        function setSimMode(mode) {
+            simMode = mode;
+            const singleCanvas = document.getElementById('simCanvas');
+            const compareGrid = document.getElementById('compare-grids');
+            const gasSelector = document.getElementById('gas-selector-container');
+            
+            const btnSingle = document.getElementById('btn-single-mode');
+            const btnCompare = document.getElementById('btn-compare-mode');
+
+            if (mode === 'single') {
+                singleCanvas.classList.remove('hidden');
+                compareGrid.classList.add('hidden');
+                gasSelector.classList.remove('opacity-50', 'pointer-events-none');
+                document.getElementById('current-mode-badge').innerText = "단일 집중 모드";
+                
+                btnSingle.className = "bg-white text-blue-700 font-bold px-4 py-2 rounded-xl text-xs shadow-sm border border-white flex items-center space-x-1.5";
+                btnCompare.className = "bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-sm border border-blue-400/50 flex items-center space-x-1.5";
+            } else {
+                singleCanvas.classList.add('hidden');
+                compareGrid.classList.remove('hidden');
+                gasSelector.classList.add('opacity-50', 'pointer-events-none');
+                document.getElementById('current-mode-badge').innerText = "3대 기체 동시 비교 (심화 분석)";
+                document.getElementById('current-gas-title').innerText = "수소 vs 산소 vs 이산화탄소 크기/질량 비교 반응용기";
+
+                btnSingle.className = "bg-blue-500 hover:bg-blue-400 text-white font-bold px-4 py-2 rounded-xl text-xs shadow-sm border border-blue-400/50 flex items-center space-x-1.5";
+                btnCompare.className = "bg-white text-blue-700 font-bold px-4 py-2 rounded-xl text-xs shadow-sm border border-white flex items-center space-x-1.5";
+            }
+
+            resizeAllCanvases();
+        }
+
+        // 시뮬레이션 일시정지 / 재생
+        function toggleSimulation() {
+            isSimRunning = !isSimRunning;
+            const overlay = document.getElementById('pause-overlay');
+            const btnText = document.getElementById('btn-play-text');
+            const btnIcon = document.getElementById('btn-play-icon');
+
+            if (isSimRunning) {
+                overlay.classList.add('hidden');
+                btnText.innerText = "시뮬레이션 일시정지";
+                btnIcon.setAttribute('data-lucide', 'pause');
+            } else {
+                overlay.classList.remove('hidden');
+                btnText.innerText = "화면 재개";
+                btnIcon.setAttribute('data-lucide', 'play');
+            }
+            lucide.createIcons();
+        }
+
+        // 환경 변수 완전 초기화
+        function resetSimulation() {
+            temperature = 300;
+            speedScale = 1.0;
+            isSimRunning = true;
+            
+            document.getElementById('temp-slider').value = 300;
+            document.getElementById('motion-slider').value = 46;
+            document.getElementById('motion-val-percent').innerText = 46;
+            document.getElementById('scale-slider').value = 1.0;
+            document.getElementById('scale-val').innerText = '1.0x';
+            document.getElementById('pause-overlay').classList.add('hidden');
+            document.getElementById('btn-play-text').innerText = "시뮬레이션 일시정지";
+            document.getElementById('btn-play-icon').setAttribute('data-lucide', 'pause');
+            
+            updateTemperature(300);
+            populateParticles();
+            lucide.createIcons();
+        }
+
+        // 실시간 우측 정량 분석 패널 갱신 함수
+        function updateAnalyticPanel() {
+            const activeProfile = GasProfiles[currentGas];
+            
+            // 분자 질량
+            let massDisplay = simMode === 'single' ? `${activeProfile.mass} u (상대질량)` : "H₂(2u), O₂(32u), CO₂(44u)";
+            document.getElementById('data-molecular-mass').innerText = massDisplay;
+
+            // 평균 분자 속도 (v_rms 물리 정밀 환산)
+            // 수소 상온 기준을 1800m/s로 매핑하여 속도 지표 출력
+            let speedDisplay = "";
+            if (simMode === 'single') {
+                const rawVrms = 1800 * Math.sqrt((temperature / 300) / (activeProfile.mass / 2));
+                speedDisplay = `${Math.round(rawVrms).toLocaleString()} m/s`;
+            } else {
+                // 비교모드일 때는 가독성을 위해 대표적 기체 속도 대략적 범위 표기
+                const h2V = 1800 * Math.sqrt((temperature / 300));
+                const co2V = 1800 * Math.sqrt((temperature / 300) / 22);
+                speedDisplay = `${Math.round(co2V)} ~ ${Math.round(h2V)} m/s`;
+            }
+            document.getElementById('data-avg-speed').innerText = speedDisplay;
+
+            // 평균 운동 에너지계산 Ek = 1.5 * kB * T
+            // 여기서는 300K를 기본 50%로 하는 프로그레스바로 시각 지표 매핑
+            const energyJoules = 1.38 * 1.5 * temperature * 0.01; // 대략적인 수치화 환산
+            document.getElementById('data-kinetic-energy').innerText = `${energyJoules.toFixed(2)} × 10⁻²¹ J`;
+
+            const energyBarPercent = Math.min(100, Math.max(5, (temperature / 600) * 100));
+            document.getElementById('energy-progress-bar').style.width = `${energyBarPercent}%`;
+        }
+
+
+        // 활동지 초기화
+        function clearJournal() {
+            if (confirm("정말로 모든 답변을 초기화하시겠습니까?")) {
+                document.getElementById('student-id').value = "";
+                document.getElementById('q1-answer').value = "";
+                document.getElementById('q2-answer').value = "";
+                document.getElementById('q3-answer').value = "";
+            }
+        }
+
+        // 활동지 검토 및 AI 탭 전환 & AI 응답 강제 실행
+        function submitJournalToAI() {
+            const studentId = document.getElementById('student-id').value.trim();
+            const q1 = document.getElementById('q1-answer').value.trim();
+            const q2 = document.getElementById('q2-answer').value.trim();
+            const q3 = document.getElementById('q3-answer').value.trim();
+
+            if (!studentId) {
+                alert("피드백을 매칭하기 위해 '모둠명 / 학번 및 이름'을 반드시 작성해주세요!");
+                return;
+            }
+
+            if (!q1 || !q2 || !q3) {
+                alert("답변을 정성스레 모두 입력해야 AI 맞춤형 평가 피드백이 생성됩니다.");
+                return;
+            }
+
+            // AI 탭으로 자동 이동
+            switchTab('ai-chat');
+
+            // 로딩 메시지 띄우기
+            const chatMessages = document.getElementById('chat-messages');
+            
+            // 학생이 작성한 활동지를 메시지박스 형태로 챗봇창에 출력
+            appendChatMessage('student', `✍️ **${studentId} 학생의 탐구 활동지 검토 요청**<br><br>
+                **Q1. 온도 변화에 따른 운동성:** ${q1}<br><br>
+                **Q2. 입자 질량과 속력의 관계:** ${q2}<br><br>
+                **Q3. 특정 물질 A의 가열 원리:** ${q3}
+            `);
+
+            // AI 피드백 분석 시작 알림
+            setTimeout(() => {
+                appendChatMessage('ai', `🔄 **${studentId} 학생의 탐구 활동지를 상세 분석 중입니다...**<br>과정 중심 평가 기준표에 따라 성취도를 채점하고 오개념을 검출하고 있습니다. 잠시만 기다려주세요.`);
+                
+                // 가짜 로딩 효과 후 채점 분석 결과 반환
+                setTimeout(() => {
+                    const feedback = evaluateAnswers(q1, q2, q3);
+                    appendChatMessage('ai', feedback);
+                }, 2000);
+
+            }, 800);
+        }
+
+        // 단순 채점 로직 (키워드 기반 매칭을 활용한 피드백 시뮬레이션)
+        function evaluateAnswers(q1, q2, q3) {
+            let score = "기초 (하)";
+            let feedbackText = "";
+            let pointsToImprove = [];
+
+            // Q1 분석 (온도와 비례)
+            const hasTempProportion = /비례|높아|증가|빠르|상승|더/i.test(q1);
+            const hasTempEnergy = /에너지|수치/i.test(q1);
+
+            // Q2 분석 (가벼울수록 빠름 - 수소 최고 속도)
+            const hasH2Fast = /수소/i.test(q2);
+            const hasMassInverse = /가벼|무거|질량|반비례/i.test(q2);
+
+            // Q3 분석 (가열 원리 - 입자 충돌/활발)
+            const hasActiveParticles = /활발|충돌|에너지|전달|자극/i.test(q3);
+
+            // 성취도 판단
+            if (hasTempProportion && hasH2Fast && hasMassInverse && hasActiveParticles) {
+                score = "🌟 심화 (상) 달성!";
+                feedbackText = `축하합니다! **지도안의 최상위 성취기준(심화)**에 도달했습니다. 
+                온도가 상승하면 분자의 평균 운동에너지가 완전히 증가한다는 사실을 올바르게 설명하였고, 
+                특히 **기체의 종류에 따라 질량이 다르고, 같은 온도에서 가벼운 입자(수소)가 가장 빠르다는 반비례 법칙($v \\propto \\sqrt{T/M}$)**을 정확하게 짚어냈습니다.`;
+            } else if (hasTempProportion && (hasH2Fast || hasMassInverse)) {
+                score = "✅ 기본 (중) 달성";
+                feedbackText = `훌륭합니다! **기본적인 성취기준**을 충족했습니다. 
+                온도와 입자의 움직임이 정비례하며 온도가 높을수록 빨라진다는 기본 개념을 완벽하게 인지하고 있습니다. 
+                다만, 조금 더 완성도 높은 답안을 위해 **'기체의 상대적인 질량 차이(예: 이산화탄소는 수소보다 22배 무거움)가 왜 같은 온도에서 속도 차이를 일으키는지'** 구체적인 정량적 관찰 데이터를 덧붙여 설명해보세요.`;
+                
+                if (!hasMassInverse) pointsToImprove.push("입자의 질량과 속도가 왜 반비례하는지에 대한 구체적 고찰");
+                if (!hasActiveParticles) pointsToImprove.push("A의 온도를 가열할 때 분자 수준에서 에너지가 어떻게 전도되는지에 대한 보완");
+            } else {
+                score = "📚 기초 (하)";
+                feedbackText = `탐구 활동을 열심히 수행해 주었습니다! 
+                시뮬레이션에서 보았듯 온도가 오르면 입자가 빨라진다는 현상적 특징은 잘 발견해 주셨습니다. 
+                보다 탄탄한 학습을 위해, 시뮬레이터에서 **비교 모드**를 켜고 같은 온도(예: 300K)로 맞춘 후, **가장 가벼운 수소 분자**와 **가장 무거운 이산화탄소 분자**의 움직임 차이를 직관적으로 다시 비교해 볼 것을 추천합니다.`;
+                
+                pointsToImprove.push("기체 종류(질량 차이)에 따른 운동성 상관성 명확화");
+                pointsToImprove.push("온도가 에너지와 직접 비례한다는 이론적 배경 기재");
+            }
+
+            let adviceHTML = "";
+            if (pointsToImprove.length > 0) {
+                adviceHTML = `<div class="mt-2 text-xs text-amber-700 bg-amber-50 p-2.5 rounded-lg border border-amber-200">
+                    <strong>💡 AI 보완 가이드라인:</strong>
+                    <ul class="list-disc pl-4 mt-1 space-y-1">
+                        ${pointsToImprove.map(p => `<li>${p}</li>`).join('')}
+                    </ul>
+                </div>`;
+            }
+
+            return `🎯 **과정 중심 평가 피드백 리포트**<br><br>
+                * **최종 성취 수준:** <span class="px-2 py-1 bg-indigo-100 text-indigo-800 rounded font-bold">${score}</span><br>
+                * **총평:** ${feedbackText}<br><br>
+                ${adviceHTML}<br>
+                추가적으로 궁금한 물리적 오개념 질문이 있다면 하단 채팅창에 자유롭게 물어보세요!`;
+        }
+
+        // 채팅 영역 메시지 출력 헬퍼 함수
+        function appendChatMessage(sender, text) {
+            const container = document.getElementById('chat-messages');
+            const wrapper = document.createElement('div');
+            
+            if (sender === 'student') {
+                wrapper.className = "flex items-start space-x-3 justify-end max-w-[90%] ml-auto";
+                wrapper.innerHTML = `
+                    <div class="bg-blue-600 text-white rounded-2xl p-4 shadow-xs text-sm leading-relaxed">
+                        ${text}
+                    </div>
+                `;
+            } else {
+                wrapper.className = "flex items-start space-x-3 max-w-[90%]";
+                wrapper.innerHTML = `
+                    <div class="bg-indigo-600 text-white p-2 rounded-xl mt-1 flex-shrink-0">
+                        <i data-lucide="bot" class="w-4 h-4"></i>
+                    </div>
+                    <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-sm text-sm text-slate-700 leading-relaxed">
+                        ${text}
+                    </div>
+                `;
+            }
+
+            container.appendChild(wrapper);
+            container.scrollTop = container.scrollHeight;
+            lucide.createIcons();
+        }
+
+        // 채팅 직접 전송 기능
+        function sendMessage() {
+            const input = document.getElementById('chat-input');
+            const question = input.value.trim();
+            if (!question) return;
+
+            appendChatMessage('student', question);
+            input.value = "";
+
+            // 답변 시뮬레이션
+            setTimeout(() => {
+                let aiResponse = "";
+                const qLower = question.toLowerCase();
+
+                if (qLower.includes('질량') || qLower.includes('가벼') || qLower.includes('무거')) {
+                    aiResponse = `좋은 질문입니다! 💡 기체의 온도는 모든 기체의 **'평균 운동에너지($E_k = \\frac{1}{2}mv^2$)'**를 결정해요. 
+                    온도가 같다면 수소든 이산화탄소든 평균 운동 에너지는 동일하다는 뜻입니다. 
+                    하지만 운동에너지는 질량($m$)과 속도($v$)의 제곱의 곱으로 이루어지므로, 질량이 매우 작은 수소($m=2$)는 에너지를 똑같이 맞추기 위해 속도($v$)가 엄청나게 빨라야 하고, 질량이 큰 이산화탄소($m=44$)는 상대적으로 느려도 같은 운동에너지를 갖게 됩니다. 이것이 질량이 가벼울수록 빠른 이유입니다!`;
+                } else if (qLower.includes('온도') || qLower.includes('뜨겁') || qLower.includes('에너지')) {
+                    aiResponse = `기체의 온도란 결국 **'기체 분자들이 얼마나 활발하게 움직이는가'**를 수치화한 물리량입니다! 
+                    열을 가해 온도를 올리면 기체 입자들이 에너지를 흡수하여 충돌 속도가 빨라지게 되고, 반대로 냉각하면 운동 에너지를 빼앗겨 속도가 현저히 늦어지며 정지하려고 합니다 (절대영도인 $0\\text{ K}$ 혹은 $-273.15^\\circ\\text{C}$에서는 모든 입자 운동이 정지합니다).`;
+                } else if (qLower.includes('고무줄')) {
+                    aiResponse = `첫 번째 단계에서 진행했던 고무줄 실험은 아주 재밌는 고분자 물리 현상이에요! 고무줄을 늘리면 고무를 이루는 긴 분자 사슬들의 자유도(엔트로피)가 감소하면서 주변으로 열을 방출하여 온도가 일시적으로 상승합니다. 이것도 결국 미시적인 고성능 분자 사슬 입자들의 배열과 운동 상태가 변하는 원리로 설명될 수 있어요!`;
+                } else {
+                    aiResponse = `질문하신 내용 "${question}"은(는) 과학적으로 아주 흥미로운 포인트군요! 
+                    기체 상태의 온도와 분자 운동에너지 법칙에 따르면 모든 기체는 온도가 1도 상승할 때마다 $1.38 \\times 10^{-23} \\text{ J/K}$의 볼츠만 상수 비율만큼 에너지가 증가합니다. 
+                    시뮬레이터에서 수소와 산소의 움직임 차이를 직관적으로 비교해 보면서 스스로 관찰한 내용이 있다면 더 말씀해 주세요!`;
+                }
+
+                appendChatMessage('ai', aiResponse);
+            }, 1000);
+        }
+
+        function handleChatKey(e) {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function clearChat() {
+            if (confirm("대화 기록을 모두 지우시겠습니까?")) {
+                const container = document.getElementById('chat-messages');
+                container.innerHTML = `
+                    <div class="flex items-start space-x-3 max-w-[85%]">
+                        <div class="bg-indigo-600 text-white p-2 rounded-xl mt-1 flex-shrink-0">
+                            <i data-lucide="bot" class="w-4 h-4"></i>
+                        </div>
+                        <div class="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs text-sm text-slate-700 leading-relaxed">
+                            반갑습니다! 대화가 다시 초기화되었습니다. 궁금한 점이 있거나 평가 피드백이 필요하면 편하게 말해주세요! 😊
+                        </div>
+                    </div>
+                `;
+                lucide.createIcons();
+            }
+        }
+
+        // 창크기 변화 시 캔버스 반응형 유지 리스너
+        window.addEventListener('resize', resizeAllCanvases);
+
+        // 초기 스타터
+        window.onload = function() {
+            lucide.createIcons();
+            initRubberSim();
+            initSimulation();
+        }
+    </script>
+</body>
+</html>
